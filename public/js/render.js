@@ -1,4 +1,4 @@
-import { h, clear } from './dom.js?v=2';
+import { h, clear } from './dom.js?v=3';
 
 const AGENTS = {
   mastermind: { glyph: '◆', name: 'Mastermind' },
@@ -11,6 +11,7 @@ const CODE_LABELS = {
   CATERING_BELOW_FLOOR: 'Food budget too low',
   BUDGET_SUM: 'Budget does not add up',
   UNDERFUNDED: 'Budget is tight for this event',
+  SCHEDULE_VALIDITY: 'Invalid schedule timing',
   SCHEDULE_OVERLAP: 'Schedule overlap',
   SCHEDULE_OVERRUN: 'Runs past the venue window',
   SCHEDULE_PHASES: 'Missing phase',
@@ -18,14 +19,25 @@ const CODE_LABELS = {
   LATE_FINISH: 'Late finish',
   CHECKLIST_PAST_DUE: 'Tasks already overdue',
   CHECKLIST_AFTER_EVENT: 'Task after the event',
+  DEPENDENCY_ORDER: 'Task dependency order',
   BUDGET_LINK_MISSING: 'Budget line with no owner',
   TIMELINE_TIGHT: 'Short lead time',
   POWER_CAPACITY: 'Power capacity risk',
   WIFI_CAPACITY: 'Wi-Fi / network capacity',
+  CROWD_SAFETY: 'Crowd & first-aid safety',
+  OUTDOOR_WEATHER: 'Outdoor weather backup',
   CATERING_THROUGHPUT: 'Meal throughput bottleneck',
   SETUP_TIME: 'Setup window too short',
   REQUIREMENT_UNFUNDED: 'Requirement underfunded',
   NOTES_NOT_REFLECTED: 'Missing tasks from notes',
+  DEVIL_AGENT_BLOCKER: 'Audit blocker',
+  DEVIL_AGENT_RISK: 'Audit risk note',
+};
+
+const VERIFY_LABELS = {
+  verified: 'Verified',
+  verified_with_warnings: 'Verified with warnings',
+  not_verified: 'Not verified',
 };
 
 export const money = (amount, currency) => {
@@ -79,26 +91,38 @@ export function announce(entry) {
 
 export function renderVerdict(result) {
   const v = result.verdict;
-  return `${v.text} ${v.checksPassed} of ${v.checksTotal} checks pass. Built in ${result.meta.ms} ms by the ${result.meta.engine === 'rules+gemini' ? 'rules engine with Gemini' : 'rules engine'}.`;
+  const vLabel = VERIFY_LABELS[result.verification?.status ?? v.verificationStatus] ?? '';
+  const prefix = vLabel ? `[${vLabel}] ` : '';
+  return `${prefix}${v.text} ${v.checksPassed} of ${v.checksTotal} checks pass. Built in ${result.meta.ms} ms by the ${result.meta.engine === 'rules+gemini' ? 'rules engine with Gemini' : 'rules engine'}.`;
 }
 
 export function renderRisks(result, root) {
   clear(root);
   const notes = result.observations ?? [];
-  if (!result.risks.length && !notes.length) {
+  const assumptions = result.assumptions ?? [];
+  if (!result.risks.length && !notes.length && !assumptions.length) {
     root.append(h('p', { class: 'empty' }, 'No open risks. Every check passed.'));
     return;
   }
-  const list = h('ul', { class: 'risk-list' });
-  for (const risk of result.risks) {
-    list.append(h('li', { class: 'risk' },
-      h('p', { class: 'risk-title' }, h('strong', {}, CODE_LABELS[risk.code] ?? risk.code), risk.accepted ? h('span', { class: 'tag tag-risk' }, 'Needs a human decision') : null),
-      h('p', {}, risk.message)));
+  if (!result.risks.length && !notes.length) {
+    root.append(h('p', { class: 'empty' }, 'No open risks. Every check passed.'));
+  } else {
+    const list = h('ul', { class: 'risk-list' });
+    for (const risk of result.risks) {
+      list.append(h('li', { class: 'risk' },
+        h('p', { class: 'risk-title' }, h('strong', {}, CODE_LABELS[risk.code] ?? risk.code), risk.accepted ? h('span', { class: 'tag tag-risk' }, 'Needs a human decision') : null),
+        h('p', {}, risk.message)));
+    }
+    for (const note of notes) {
+      list.append(h('li', { class: 'risk' }, h('p', { class: 'risk-title' }, h('strong', {}, 'Field note'), h('span', { class: 'tag tag-ai' }, 'Gemini')), h('p', {}, note)));
+    }
+    root.append(list);
   }
-  for (const note of notes) {
-    list.append(h('li', { class: 'risk' }, h('p', { class: 'risk-title' }, h('strong', {}, 'Field note'), h('span', { class: 'tag tag-ai' }, 'Gemini')), h('p', {}, note)));
+  if (assumptions.length) {
+    root.append(h('div', { class: 'assumptions-box' },
+      h('h4', {}, 'Planning assumptions'),
+      h('ul', { class: 'entry-list' }, assumptions.map((a) => h('li', {}, a)))));
   }
-  root.append(list);
 }
 
 export function renderSchedule(result, root) {
@@ -164,7 +188,7 @@ export function renderResources(result, root) {
   root.append(grid);
 }
 
-const storageKey = (result) => `ros:v1:${result.input.eventType}:${result.input.date}:${result.input.guests}:${result.input.budget}`;
+const storageKey = (result) => `ros:v2:${result.input.eventType}:${result.input.date}:${result.input.guests}:${result.input.budget}:${result.input.currency}:${(result.input.notes ?? '').length}`;
 
 function loadChecked(key) {
   try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]')); } catch { return new Set(); }
@@ -214,11 +238,51 @@ export function renderChecklist(result, root) {
   update();
 }
 
+export function renderResilience(result, root) {
+  clear(root);
+  const lab = result.resilience;
+  if (!lab?.scenarios?.length) {
+    root.append(h('p', { class: 'empty' }, 'No disruption simulations generated.'));
+    return;
+  }
+  const cur = result.budget?.currency ?? result.input?.currency ?? 'INR';
+  root.append(h('p', { class: 'resilience-summary' }, lab.summary));
+  const grid = h('div', { class: 'resource-grid' });
+  for (const sc of lab.scenarios) {
+    const imp = sc.calculatedImpact ?? {};
+    const statusTag = sc.feasible
+      ? h('span', { class: 'tag tag-up' }, '✓ Feasible')
+      : h('span', { class: 'tag tag-blocker' }, '▲ At risk');
+    const metrics = [
+      h('div', { class: 'resource-metric' }, h('dt', {}, 'Cost impact'), h('dd', {}, imp.budgetDelta ? money(imp.budgetDelta, cur) : 'None')),
+      h('div', { class: 'resource-metric' }, h('dt', {}, 'Reserve left'), h('dd', {}, money(imp.contingencyRemaining ?? 0, cur))),
+      h('div', { class: 'resource-metric' }, h('dt', {}, 'Time shift'), h('dd', {}, imp.timeShiftMin ? `+${imp.timeShiftMin} min` : '0 min')),
+    ];
+    if (imp.windowOverflowMin > 0) {
+      metrics.push(h('div', { class: 'resource-metric' }, h('dt', {}, 'Window overrun'), h('dd', {}, `+${imp.windowOverflowMin} min`)));
+    }
+    grid.append(h('section', { class: `resource-card ${sc.feasible ? 'resilience-ok' : 'resilience-warn'}` },
+      h('h4', {}, sc.title, ' ', statusTag),
+      h('p', { class: 'resource-summary' }, sc.description),
+      h('dl', { class: 'resource-metrics' }, metrics),
+      sc.recoveryOptions?.length
+        ? h('ul', { class: 'entry-list' }, sc.recoveryOptions.map((o) =>
+          h('li', {}, o.action, o.source === 'gemini' ? h('span', { class: 'tag tag-ai' }, 'Gemini') : null)))
+        : null));
+  }
+  root.append(grid);
+}
+
 /* ------------------------------------------------------------------- export */
 
 export function toPlainText(result) {
   const fmt = (n) => money(n, result.budget.currency);
-  const lines = [`${result.context.label} · ${fmtDate(result.input.date)} · ${plural(result.input.guests, 'guest')} · ${fmt(result.input.budget)}`, '', 'RUN OF SHOW'];
+  const vStatus = VERIFY_LABELS[result.verification?.status ?? result.verdict?.verificationStatus] ?? '';
+  const lines = [
+    `${result.context.label} · ${fmtDate(result.input.date)} · ${plural(result.input.guests, 'guest')} · ${fmt(result.input.budget)}${vStatus ? ` · ${vStatus}` : ''}`,
+    '',
+    'RUN OF SHOW',
+  ];
   for (const b of result.schedule.blocks) lines.push(`${b.time}-${b.endTime}  ${b.title}`);
   lines.push('', 'BUDGET');
   for (const l of result.budget.lines) lines.push(`${l.label}: ${fmt(l.amount)} (${l.pct}%)`);
@@ -232,6 +296,14 @@ export function toPlainText(result) {
   }
   lines.push('', 'CHECKLIST');
   for (const i of result.checklist) lines.push(`[ ] ${i.due}  ${i.title} (${i.owner})${i.rush ? ' RUSH' : ''}`);
+  if (result.assumptions?.length) { lines.push('', 'ASSUMPTIONS'); for (const a of result.assumptions) lines.push(`- ${a}`); }
   if (result.risks.length) { lines.push('', 'RISKS'); for (const r of result.risks) lines.push(`- ${r.message}`); }
+  if (result.resilience?.scenarios?.length) {
+    lines.push('', 'EVENT RESILIENCE LAB', result.resilience.summary);
+    for (const sc of result.resilience.scenarios) {
+      lines.push(`* ${sc.title} [${sc.feasible ? 'Feasible' : 'At risk'}]`);
+      for (const o of sc.recoveryOptions ?? []) lines.push(`  - ${o.action}`);
+    }
+  }
   return lines.join('\n');
 }

@@ -180,6 +180,11 @@ export function plan(input, ctx, brief = { strategy: '', priorities: [], watchou
   if (rs?.catering.present) {
     assumptions.push(`Assumed 5% catering buffer (${rs.catering.servingsPerMeal} servings) across ${rs.catering.stations} counters (~150/counter).`);
   }
+  if (rs?.duration?.conflictingValues?.length > 1) {
+    assumptions.push(`Conflicting durations in notes (${rs.duration.conflictingValues.join('h, ')}h); planned for ${rs.duration.hours}h.`);
+  } else if (rs?.duration && rs.duration.hours * 60 < EVENT_TYPES[input.eventType].durationMin) {
+    assumptions.push(`Notes mentioned ${rs.duration.hours}h; kept ${ctx.label.toLowerCase()} template baseline of ${ctx.durationHours}h.`);
+  }
 
   if (rs?.workstationUnits > 0) {
     assignments.push({

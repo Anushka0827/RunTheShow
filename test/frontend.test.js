@@ -22,6 +22,7 @@ test('planner page (app.html) has accessibility basics, notes textarea and no Do
   assert.match(plannerHtml, /<textarea id="notes"/);
   assert.match(plannerHtml, /id="notes-count"/);
   assert.match(plannerHtml, /id="sec-resources"/);
+  assert.match(plannerHtml, /id="sec-resilience"/);
   assert.match(plannerHtml, /role="status"/);
 });
 
@@ -57,6 +58,7 @@ test('no inline scripts or styles (strict CSP) and no blue or purple gradients',
     assert.match(sheet, /prefers-reduced-motion/, name);
   }
   assert.match(css, /:focus-visible/);
+  assert.doesNotMatch(landingCss, /html\.js \.story-art-inline\s*\{\s*display:\s*none/i);
 });
 
 test('ICS output is valid enough for calendars and includes resource notes', () => {
@@ -72,4 +74,57 @@ test('ICS output is valid enough for calendars and includes resource notes', () 
   assert.match(ics, /DTSTART:20261218T230000/); // rolls to the previous day
   assert.match(ics, /SUMMARY:Hackathon: Setup\\, Wi-Fi/);
   assert.ok(ics.includes('DESCRIPTION:a\\;b | Resources: 1500 active units + 90 spares'));
+});
+
+test('runtime render module formats plan sections safely via textContent without innerHTML', async () => {
+  const makeNode = (tag) => {
+    const node = {
+      nodeType: tag === '#text' ? 3 : 1,
+      tagName: tag.toUpperCase(),
+      attrs: {},
+      children: [],
+      textContent: '',
+      className: '',
+      dataset: {},
+      style: { setProperty(k, v) { node.attrs[`--${k}`] = v; } },
+      setAttribute(k, v) { node.attrs[k] = v; },
+      addEventListener() {},
+      append(...items) {
+        for (const it of items) {
+          node.children.push(it);
+          if (it.nodeType === 3) node.textContent += it.textContent;
+          else if (it.textContent) node.textContent += it.textContent;
+        }
+      },
+      replaceChildren() { node.children = []; node.textContent = ''; },
+    };
+    return node;
+  };
+  globalThis.document = {
+    createElement: (tag) => makeNode(tag),
+    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt) }),
+  };
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+  };
+
+  const { renderVerdict, renderRisks, renderSchedule, renderBudget, renderResources, renderResilience, renderChecklist, toPlainText } = await import('../public/js/render.js');
+  const { runPlan } = await import('../src/agents/orchestrator.js');
+  const { validatePlanRequest } = await import('../src/domain/validate.js');
+  const v = validatePlanRequest({ eventType: 'hackathon', date: '2027-02-15', guests: 400, budget: 1200000, currency: 'INR', notes: '400 laptops, 2 meals' }, '2026-12-09');
+  const plan = await runPlan(v.value);
+
+  const verdictText = renderVerdict(plan);
+  assert.match(verdictText, /Verified/);
+
+  for (const fn of [renderRisks, renderSchedule, renderBudget, renderResources, renderChecklist, renderResilience]) {
+    const root = makeNode('div');
+    fn(plan, root);
+    assert.ok(root.children.length > 0, `expected rendered children for ${fn.name}`);
+  }
+  const plain = toPlainText(plan);
+  assert.match(plain, /EVENT RESILIENCE LAB/);
+  assert.match(plain, /ASSUMPTIONS/);
 });

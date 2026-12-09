@@ -64,6 +64,31 @@ test('static files are served and path traversal is refused', async () => {
   assert.equal((await fetch(`${base}/%E0%A4%A`)).status, 400);
 });
 
+test('supports 500 multi-byte UTF-8 notes and Vercel api wrapper endpoints', async () => {
+  const utf8Ok = await post({ ...body, notes: 'अ'.repeat(500) });
+  assert.equal(utf8Ok.status, 200);
+  const emojiOk = await post({ ...body, notes: '🎉'.repeat(250) });
+  assert.equal(emojiOk.status, 200);
+  const tooLong = await post({ ...body, notes: 'अ'.repeat(501) });
+  assert.equal(tooLong.status, 422);
+
+  const [{ default: healthFn }, { default: typesFn }, { default: planFn }] = await Promise.all([
+    import('../api/health.js'),
+    import('../api/event-types.js'),
+    import('../api/plan.js'),
+  ]);
+  const callFn = (fn, req) => new Promise((resolve) => {
+    const res = { writeHead(status) { this.status = status; }, end(data) { resolve({ status: this.status, data }); } };
+    fn(req, res);
+  });
+  const hRes = await callFn(healthFn, { url: '/api/health', method: 'GET', headers: {}, socket: { remoteAddress: '1.1.1.2' } });
+  assert.equal(hRes.status, 200);
+  const tRes = await callFn(typesFn, { url: '/api/event-types', method: 'GET', headers: {}, socket: { remoteAddress: '1.1.1.2' } });
+  assert.equal(tRes.status, 200);
+  const pRes = await callFn(planFn, { url: '/api/plan', method: 'POST', headers: { 'content-type': 'application/json' }, body, socket: { remoteAddress: '1.1.1.2' } });
+  assert.equal(pRes.status, 200);
+});
+
 test('rate limiter returns 429 with Retry-After', async () => {
   let last;
   for (let i = 0; i < 12; i += 1) last = await post(body);

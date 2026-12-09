@@ -21,8 +21,10 @@ function buildAttendanceScenario({ input, ctx, state }) {
   const meal = state.schedule.blocks.find((b) => b.kind === 'meal');
   const contingency = state.budget.lines.find((l) => l.key === 'contingency')?.amount ?? 0;
 
+  const meals = ctx.reqSummary.catering.meals ?? 0;
+  const mealFactor = meals > 1 ? Math.min(3, meals * 0.75) : 1;
   const extraCheckInMin = Math.ceil(extraGuests / RULES.guestsPerCheckInMinute);
-  const extraCateringCost = extraGuests * ctx.cateringFloor;
+  const extraCateringCost = Math.round(extraGuests * ctx.cateringFloor * mealFactor);
   const contingencyRemaining = contingency - extraCateringCost;
   const endAfterSurge = programEnd(state.schedule) + extraCheckInMin;
   const windowOverflowMin = Math.max(0, endAfterSurge - state.schedule.limitOffset);
@@ -52,7 +54,7 @@ function buildAttendanceScenario({ input, ctx, state }) {
       { source: 'deterministic', action: `Open ${Math.max(1, Math.ceil(extraGuests / 60))} overflow check-in desk(s) or pre-scan QR passes to recover ${extraCheckInMin} min.` },
       { source: 'deterministic', action: contingencyRemaining >= 0 ? `Draw ${money(extraCateringCost)} from contingency (${money(contingencyRemaining)} remaining).` : `Approve ${money(Math.abs(contingencyRemaining))} emergency catering top-up or cap walk-ins at ${input.guests}.` },
     ],
-    assumptions: [`Assumed ${RULES.guestsPerCheckInMinute} guests/min check-in rate and ${money(ctx.cateringFloor)}/head catering floor.`],
+    assumptions: [`Assumed ${RULES.guestsPerCheckInMinute} guests/min check-in rate and ${money(ctx.cateringFloor)}/head base catering floor${mealFactor > 1 ? ` (×${mealFactor} multi-meal factor)` : ''}.`],
     unresolvedRisks: feasible ? [] : [`${!contingencyRemaining || contingencyRemaining < 0 ? 'Contingency exhausted by extra portions' : 'Check-in surge pushes program past venue window'}.`],
   };
 }
@@ -328,20 +330,20 @@ export async function runResilienceLab({ input, ctx, state, verification, adviso
   if (rs.workstationUnits > 0 || rs.wifiFlag || rs.powerFlag || (state.budget.lines.find((l) => l.key === 'tech')?.amount ?? 0) > 0) {
     scenarios.push(buildInfrastructureScenario({ input, ctx, state }));
   }
+  scenarios.push(buildBudgetScenario({ input, state }));
   scenarios.push(buildScheduleScenario({ input, state }));
   if (rs.catering.present || (state.budget.lines.find((l) => l.key === 'catering')?.amount ?? 0) > 0) {
     scenarios.push(buildVendorScenario({ input, state }));
   }
-  if (ctx.outdoor || input.guests < 150) {
+  if (ctx.outdoor || state.schedule.blocks.some((b) => b.kind === 'setup')) {
     scenarios.push(buildEnvironmentalScenario({ input, ctx, state }));
   }
   if (input.guests >= 150 || rs.techCrew > 0) {
     scenarios.push(buildStaffingScenario({ input, ctx, state }));
   }
-  scenarios.push(buildBudgetScenario({ input, state }));
 
-  // Keep the 5 most informative scenarios for the event.
-  const selected = scenarios.slice(0, 5);
+  // Keep up to 6 most informative scenarios without dropping core budget/schedule/attendance checks.
+  const selected = scenarios.slice(0, 6);
 
   let aiEnhanced = false;
   if (advisor?.resilience) {

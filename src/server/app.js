@@ -8,7 +8,7 @@ import { validatePlanRequest } from '../domain/validate.js';
 import { runPlan } from '../agents/orchestrator.js';
 import { createRateLimiter } from './rateLimit.js';
 
-const MAX_BODY_BYTES = 2048;
+const MAX_BODY_BYTES = 4096;
 const PUBLIC_DIR = resolve(fileURLToPath(new URL('../../public', import.meta.url)));
 
 const MIME = {

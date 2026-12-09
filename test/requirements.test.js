@@ -43,3 +43,11 @@ test('extractRequirements caps extreme numbers and detects outdoor venue flag', 
   assert.ok(outdoor.some((r) => r.kind === 'flag' && r.flag === 'outdoor'));
   assert.equal(outdoor.find((r) => r.item === 'chair')?.count, 200);
 });
+
+test('extractRequirements ignores negated flags and records conflicting durations', () => {
+  assert.deepEqual(extractRequirements('no wifi, without power, skip livestream, no parking', { guests: 50 }), []);
+  const conflict = extractRequirements('2 hours kickoff and 24-hour run', { guests: 100 });
+  const dur = conflict.find((r) => r.kind === 'duration');
+  assert.equal(dur?.hours, 24);
+  assert.deepEqual(dur?.conflictingValues, [2, 24]);
+});

@@ -1,6 +1,6 @@
-import { $, clear } from './dom.js?v=2';
-import { buildICS } from './ics.js?v=2';
-import { announce, renderBudget, renderChecklist, renderResources, renderRisks, renderSchedule, renderTraceEntry, renderVerdict, toPlainText } from './render.js?v=2';
+import { $, clear } from './dom.js?v=3';
+import { buildICS } from './ics.js?v=3';
+import { announce, renderBudget, renderChecklist, renderResilience, renderResources, renderRisks, renderSchedule, renderTraceEntry, renderVerdict, toPlainText } from './render.js?v=3';
 
 const form = $('#brief');
 const submit = $('#submit');
@@ -80,6 +80,7 @@ function finishReplay(result) {
   renderBudget(result, $('#budget-body'));
   renderResources(result, $('#resources-body'));
   renderChecklist(result, $('#checklist-body'));
+  renderResilience(result, $('#resilience-body'));
   $('#verdict').textContent = renderVerdict(result);
   $('#plan').hidden = false;
   status.textContent = result.verdict.text;

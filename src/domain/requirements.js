@@ -110,24 +110,32 @@ export function extractRequirements(text, input = {}) {
   const guests = capCount(input?.guests) || 1;
 
   // 1. Duration
+  const hourMatches = [];
   let hours = 0;
   let overnight = false;
   for (const m of clean.matchAll(/\b(\d+)\s*-?\s*(?:hours?|hrs?)\b/gi)) {
-    hours = Math.max(hours, capCount(m[1]));
+    const h = capCount(m[1]);
+    if (h > 0) hourMatches.push(h);
+    hours = Math.max(hours, h);
   }
   for (const m of clean.matchAll(/\b(\d+)\s*h\b/gi)) {
-    hours = Math.max(hours, capCount(m[1]));
+    const h = capCount(m[1]);
+    if (h > 0) hourMatches.push(h);
+    hours = Math.max(hours, h);
   }
   for (const m of clean.matchAll(/\b(\d+)\s*-?\s*days?\b/gi)) {
-    hours = Math.max(hours, capCount(Number(m[1]) * 24));
+    const h = capCount(Number(m[1]) * 24);
+    if (h > 0) hourMatches.push(h);
+    hours = Math.max(hours, h);
   }
   if (/\b(?:overnight|all[-\s]?night|full[-\s]?night)\b/i.test(clean)) {
     overnight = true;
     hours = Math.max(hours, 14);
   }
   if (hours >= 18) overnight = true;
+  const distinctHours = [...new Set(hourMatches)];
   if (hours > 0) {
-    requirements.push({ kind: 'duration', hours, overnight });
+    requirements.push({ kind: 'duration', hours, overnight, ...(distinctHours.length > 1 ? { conflictingValues: distinctHours } : {}) });
   }
 
   // 2. Equipment counts
@@ -185,9 +193,14 @@ export function extractRequirements(text, input = {}) {
     });
   }
 
-  // 4. Facility & logistics flags
+  // 4. Facility & logistics flags (ignore explicitly negated phrases like "no wifi" or "without power")
   for (const [flag, label, re] of FLAG_PATTERNS) {
-    if (re.test(clean)) {
+    const globalRe = new RegExp(re.source, 'gi');
+    const positiveMatch = [...clean.matchAll(globalRe)].some((m) => {
+      const before = clean.slice(Math.max(0, m.index - 20), m.index);
+      return !/\b(?:no|without|exclude|skip|don'?t\s+need)\s*$/i.test(before);
+    });
+    if (positiveMatch) {
       requirements.push({ kind: 'flag', flag, label });
     }
   }

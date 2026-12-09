@@ -18,13 +18,13 @@ The loop (`src/agents/orchestrator.js`) is bounded to 3 rounds, runs a final ind
 - **It tells you when the plan cannot work.** If the budget cannot satisfy the food floor even after every other line is squeezed, the app does not pretend. It reports an *accepted risk* that needs a human decision.
 - **Ground-reality details:** overdue tasks are pulled into the next 7 days (critical first) and marked RUSH, late finishes are flagged against noise curfews, check-in bottlenecks are flagged, money is conserved to the rupee (largest-remainder allocation). Free-text notes (`src/domain/requirements.js`, English + Hinglish) size workstation spares, kW power load, Wi-Fi access points, setup crew hours, catering stations, staggered waves, and multi-meal schedules.
 - **Gemini is optional and fenced.** With `GEMINI_API_KEY` set, each agent also asks Gemini (Mastermind: priorities and watch-outs; Workhorse: up to 4 event-specific extra tasks and optional resource notes; Devil's Advocate: field notes). Enumerated, numeric, and sanitised `userNotes` data fields are sent inside JSON only, output is schema-checked and sanitised, and any failure falls back to the rules engine.
-- **Frontend:** scrolling editorial landing page (`/` with original inline SVGs in `public/img/`, CSS scroll-driven reveals + `IntersectionObserver` fallback, native `<details>` FAQ) leading via **Take a trial** into the stage-manager "call sheet" planner (`/app.html`) on warm paper with ink and brick/pine/saffron accents. No blue or purple, no gradients as decoration. Replayable war room, budget bar with per-line "changed after review" deltas, resource plan cards, tickable checklist (saved locally), `.ics` calendar export, copy-as-text, print stylesheet.
+- **Frontend:** scrolling editorial landing page (`/` with original inline SVGs in `public/img/`, CSS scroll-driven reveals + `IntersectionObserver` fallback, native `<details>` FAQ) leading via **Take a trial** into the stage-manager "call sheet" planner (`/app.html`) on warm paper with ink and brick/pine/saffron accents. No blue or purple, no gradients as decoration. Replayable war room, verification badge and planning assumptions, budget bar with per-line "changed after review" deltas, resource plan cards, tickable checklist (saved locally), Event Resilience Lab cards, `.ics` calendar export, copy-as-text, print stylesheet.
 
 ## Run it
 
 ```bash
 npm start            # http://localhost:8080  (Node 20+, zero dependencies)
-npm test             # 49 tests, node:test
+npm test             # 53 tests, node:test
 GEMINI_API_KEY=... npm start   # optional AI layer; GEMINI_MODEL overrides the model
 ```
 

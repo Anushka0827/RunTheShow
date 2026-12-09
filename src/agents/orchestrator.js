@@ -116,7 +116,7 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
   let llmNotes = [];
   let pendingLlmIssues = [];
   let llmAudited = false;
-  let review = audit(state, { input, ctx, masterPlan, waived });
+  let review;
   let rounds = 1;
   let version = 0;
 
@@ -167,10 +167,18 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
       items: assignments.map((a) => `${a.deliverable}: ${a.issues.map((i) => i.code).join(', ')}`),
     });
 
+    const mitigatedLlmIds = new Set();
+    const unresolvedLlmMsgs = new Map();
     for (const job of assignments) {
       const result = revise(job.deliverable, state[job.deliverable], job.issues, input, ctx, masterPlan);
       state[job.deliverable] = result.artifact;
-      for (const u of result.unresolved) waived.set(u.code, u.message);
+      for (const u of result.unresolved) {
+        waived.set(u.code, u.message);
+        if (u.code === 'DEVIL_AGENT_BLOCKER') unresolvedLlmMsgs.set(u.affectedItem ?? '', u.message);
+      }
+      for (const a of result.addressedIssues ?? []) {
+        if (a.code === 'DEVIL_AGENT_BLOCKER' && a.id) mitigatedLlmIds.add(a.id);
+      }
       corrections.push({
         round,
         deliverable: job.deliverable,
@@ -187,8 +195,15 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
         changes: [...result.changes, ...result.unresolved.map((u) => `Could not fix: ${u.message}`)],
       });
     }
-    // Remove LLM blockers once Workhorse has added mitigations so only unresolved deterministic blockers or advisory risks remain.
-    pendingLlmIssues = pendingLlmIssues.filter((i) => i.severity !== 'blocker');
+    // Keep only LLM issues that remain unmitigated (as accepted_risk if unfixable) or advisory risks; drop only verified mitigated blockers.
+    const matchedOpenIds = new Set(review.issues.filter((i) => i.code === 'DEVIL_AGENT_BLOCKER' && mitigatedLlmIds.has(i.id)).map((i) => `${i.affectedSection}:${(i.affectedItem ?? '').toLowerCase()}`));
+    pendingLlmIssues = pendingLlmIssues.flatMap((iss) => {
+      if (iss.severity !== 'blocker') return [iss];
+      const key = `${iss.affectedSection}:${(iss.affectedItem ?? '').toLowerCase()}`;
+      if (matchedOpenIds.has(key)) return [];
+      const fallbackMsg = unresolvedLlmMsgs.get(iss.affectedItem ?? '') || iss.reason || iss.message;
+      return [{ ...iss, code: iss.code ?? 'DEVIL_AGENT_BLOCKER', severity: 'risk', accepted: true, status: 'accepted_risk', message: fallbackMsg, reason: fallbackMsg }];
+    });
     state.resources = buildResources(input, ctx, state, extraResources);
     version = round;
   }

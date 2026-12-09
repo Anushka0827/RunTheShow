@@ -458,6 +458,7 @@ export function findDependencyViolations(items, dependencies = []) {
 function reviseChecklist(items, issues, input, ctx, masterPlan = null) {
   const changes = [];
   const addressedIssues = [];
+  const unresolved = [];
   let next = items.map((i) => ({ ...i }));
 
   const markAddressed = (code, action) => {
@@ -494,12 +495,21 @@ function reviseChecklist(items, issues, input, ctx, masterPlan = null) {
 
   // Address any actionable Devil's Advocate LLM blocker on checklist.
   for (const iss of issues.filter((i) => i.code === 'DEVIL_AGENT_BLOCKER')) {
-    const title = (iss.recommendedFix || iss.affectedItem || '').slice(0, 90).trim();
-    if (title && !next.some((t) => slug(t.title) === slug(title))) {
+    const rawFix = (iss.recommendedFix ?? '').trim();
+    const title = rawFix.slice(0, 90);
+    if (!title) {
+      unresolved.push({
+        code: iss.code,
+        affectedItem: iss.affectedItem ?? 'Audit item',
+        message: `${iss.reason || iss.message} (no automated fix provided; needs human review).`,
+      });
+      continue;
+    }
+    if (!next.some((t) => slug(t.title) === slug(title))) {
       next.push(buildItem({ title, category: 'logistics', daysBefore: Math.min(ctx.daysUntil, 7), critical: true, source: 'workhorse' }, input));
       changes.push(`Addressed audit blocker on "${iss.affectedItem}": ${title}`);
     }
-    addressedIssues.push({ id: iss.id ?? null, code: iss.code, affectedItem: iss.affectedItem ?? null, action: 'Added checklist mitigation task.' });
+    addressedIssues.push({ id: iss.id ?? null, code: iss.code, affectedItem: iss.affectedItem ?? null, mitigatedTitle: title, action: `Added checklist task: ${title}` });
   }
 
   if (issues.some((i) => i.code === 'CHECKLIST_PAST_DUE') || next.some((i) => i.due < input.today)) {
@@ -538,7 +548,7 @@ function reviseChecklist(items, issues, input, ctx, masterPlan = null) {
     markAddressed('DEPENDENCY_ORDER', 'Aligned prerequisite due dates before dependent tasks.');
   }
 
-  return { items: sortChecklist(next), changes, addressedIssues, unresolved: [] };
+  return { items: sortChecklist(next), changes, addressedIssues, unresolved };
 }
 
 /* --------------------------------------------------------------- resources */

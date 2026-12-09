@@ -170,7 +170,13 @@
     justify-content: center;
   }
   html.js .story-art-inline {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    margin: 0;
   }
   html.js .story-sticky {
     display: block;
@@ -360,6 +366,15 @@
     opacity: 1 !important;
     transform: none !important;
   }
-  html.js .story-art-inline { display: block !important; }
+  html.js .story-art-inline {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: normal !important;
+    margin: 1rem 0 0 !important;
+  }
   html.js .story-sticky { display: none !important; }
 }

@@ -261,4 +261,24 @@ test('Event Resilience Lab simulates plan-specific disruptions without mutating 
   assert.equal(lab.aiEnhanced, true);
   const infra = lab.scenarios.find((s) => s.id === 'res-infrastructure');
   assert.ok(infra.recoveryOptions.some((o) => o.source === 'gemini' && /spare chargers/i.test(o.action)));
+  assert.ok(lab.scenarios.some((s) => s.category === 'budget'), 'budget disruption should not be truncated');
+  const attendance = lab.scenarios.find((s) => s.id === 'res-attendance');
+  assert.ok(attendance.calculatedImpact.budgetDelta > 80 * 300, 'multi-meal attendance surge should scale above 1-meal floor');
+});
+
+test('unmitigated Gemini Devil blocker without recommendedFix is preserved as an accepted risk, not silently deleted', async () => {
+  const input = make({ eventType: 'birthday', guests: 40, budget: 60000, date: '2027-01-20' });
+  const r = await runPlan(input, {
+    advisor: {
+      enabled: true,
+      brief: async () => ({ strategy: '', priorities: [], watchouts: [], dependencies: [] }),
+      extras: async () => [],
+      audit: async () => ({
+        issues: [{ affectedSection: 'resources', affectedItem: 'Generator', severity: 'blocker', reason: 'Missing backup power', recommendedFix: '' }],
+        notes: [],
+      }),
+    },
+  });
+  assert.equal(r.verification.status, 'verified_with_warnings');
+  assert.ok(r.risks.some((x) => x.code === 'DEVIL_AGENT_BLOCKER' && x.accepted));
 });
