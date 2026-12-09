@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run of Show: three AI agents plan your event, one tries to break it</title>
+  <meta name="description" content="Tell us your event. Three AI agents build the schedule, budget and checklist, and one of them tries to break it.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=2">
+  <link rel="stylesheet" href="/landing.css?v=2">
+  <script type="module" src="/js/landing.js?v=2"></script>
+</head>
+<body class="landing">
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="land-header">
+    <div class="land-header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">◆ ■ ▲</span>
+        <span>Run of Show</span>
+      </a>
+      <nav aria-label="Primary">
+        <a class="btn btn-primary btn-cta-sm" href="/app.html">Take a trial</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="land-main">
+    <section class="hero" aria-labelledby="hero-h">
+      <p class="eyebrow">Production desk · Event planner</p>
+      <h1 id="hero-h">Tell us your event. Three AI agents build the schedule, budget and checklist, and one of them tries to break it.</h1>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-cta" href="/app.html">Take a trial</a>
+        <p class="hero-hint">Free, no sign-up</p>
+      </div>
+    </section>
+
+    <section class="story" aria-labelledby="story-h">
+      <h2 id="story-h" class="sr-only">How the crew works</h2>
+      <div class="story-grid">
+        <div class="story-steps">
+          <article class="story-step reveal is-active" data-step="brief" aria-labelledby="step-brief-h">
+            <p class="step-num">01</p>
+            <h3 id="step-brief-h">The brief</h3>
+            <p class="step-line">Type your event in plain words.</p>
+            <figure class="story-art-inline">
+              <img src="/img/brief.svg" alt="Call sheet form showing event type, headcount, plain-text notes, and the Convene button." width="420" height="300">
+            </figure>
+          </article>
+
+          <article class="story-step reveal" data-step="mastermind" aria-labelledby="step-mastermind-h">
+            <p class="step-num"><span class="badge badge-mastermind" aria-hidden="true">◆</span> 02</p>
+            <h3 id="step-mastermind-h">Mastermind</h3>
+            <p class="step-line">Reads the brief, derives timing and sizing, and fans assignments out.</p>
+            <figure class="story-art-inline">
+              <img src="/img/mastermind.svg" alt="Mastermind badge fanning out assignments for Schedule, Budget and Resources, and Checklist." width="420" height="300">
+            </figure>
+          </article>
+
+          <article class="story-step reveal" data-step="workhorse" aria-labelledby="step-workhorse-h">
+            <p class="step-num"><span class="badge badge-workhorse" aria-hidden="true">■</span> 03</p>
+            <h3 id="step-workhorse-h">Workhorse</h3>
+            <p class="step-line">Fills the schedule, budget bar, resource numbers, and dated checklist.</p>
+            <figure class="story-art-inline">
+              <img src="/img/workhorse.svg" alt="Workhorse draft card showing a stacked budget bar, timed schedule rows, and ticked checklist items." width="420" height="300">
+            </figure>
+          </article>
+
+          <article class="story-step reveal" data-step="devil" aria-labelledby="step-devil-h">
+            <p class="step-num"><span class="badge badge-devil" aria-hidden="true">▲</span> 04</p>
+            <h3 id="step-devil-h">Devil's Advocate</h3>
+            <p class="step-line">Catches real mistakes and sends the draft back for revision.</p>
+            <figure class="story-art-inline">
+              <img src="/img/devil.svg" alt="Draft stamped SENT BACK in brick red with a loop arrow pointing back for revision up to 3 rounds." width="420" height="300">
+            </figure>
+          </article>
+
+          <article class="story-step reveal" data-step="plan" aria-labelledby="step-plan-h">
+            <p class="step-num">05</p>
+            <h3 id="step-plan-h">The plan</h3>
+            <p class="step-line">Schedule, budget, resources, checklist, and honest risks—ready to export.</p>
+            <figure class="story-art-inline">
+              <img src="/img/plan.svg" alt="Approved plan sheet showing catering and PC setup cards, named risks, and an .ICS calendar export." width="420" height="300">
+            </figure>
+          </article>
+        </div>
+
+        <aside class="story-sticky" aria-hidden="true">
+          <div class="story-frame">
+            <img class="sticky-img is-active" data-step="brief" src="/img/brief.svg" alt="" width="420" height="300">
+            <img class="sticky-img" data-step="mastermind" src="/img/mastermind.svg" alt="" width="420" height="300">
+            <img class="sticky-img" data-step="workhorse" src="/img/workhorse.svg" alt="" width="420" height="300">
+            <img class="sticky-img" data-step="devil" src="/img/devil.svg" alt="" width="420" height="300">
+            <img class="sticky-img" data-step="plan" src="/img/plan.svg" alt="" width="420" height="300">
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="land-section reveal" aria-labelledby="workflow-h">
+      <h2 id="workflow-h">How it works</h2>
+      <div class="workflow-box">
+        <ol class="flow">
+          <li class="flow-step"><span class="flow-num">1</span><strong>Brief</strong><span>Event, date, headcount, budget, notes</span></li>
+          <li class="flow-arrow" aria-hidden="true">→</li>
+          <li class="flow-step flow-plan"><span class="flow-num">2</span><strong>Plan</strong><span>Schedule, budget, resources, tasks</span></li>
+          <li class="flow-arrow" aria-hidden="true">→</li>
+          <li class="flow-step flow-audit"><span class="flow-num">3</span><strong>Audit</strong><span>19 deterministic checks run</span></li>
+          <li class="flow-arrow" aria-hidden="true">→</li>
+          <li class="flow-step flow-approve"><span class="flow-num">4</span><strong>Approve</strong><span>Clean pass or named risks</span></li>
+        </ol>
+        <p class="flow-loop">↺ Loop back from <strong>Audit</strong> to <strong>Plan</strong> on blockers (max 3 rounds so it always finishes)</p>
+      </div>
+    </section>
+
+    <section class="land-section reveal" aria-labelledby="about-h">
+      <h2 id="about-h">About</h2>
+      <p class="about-copy">Run of Show is a three-agent event planner built like a stage manager's call sheet. Core planning rules are deterministic and tested—checking contingency reserves, catering floors, power load, Wi-Fi density, and venue timings—while Gemini adds optional field notes when configured. When a constraint like budget or lead time cannot be fixed on paper, it surfaces as an explicit risk instead of hiding behind optimism.</p>
+    </section>
+
+    <section class="land-section reveal" aria-labelledby="faq-h">
+      <h2 id="faq-h">FAQ</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Is it free?</summary>
+          <p>Yes. Every planning feature, resource breakdown, and calendar export is free to run.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Do I need an account?</summary>
+          <p>No sign-up or login is required. Open the planner, fill the call sheet, and run it immediately.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does it use AI?</summary>
+          <p>The three-agent planning and audit loop runs deterministically on hard rules. When a Gemini key is configured on the server, each agent also adds optional, sanitised field notes.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What if my budget is too small?</summary>
+          <p>The Workhorse rebalances what it can from flexible lines without dropping anything below zero, and the Devil's Advocate reports any remaining shortfall as an accepted risk for a human decision.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I export the plan?</summary>
+          <p>Yes. Download an .ics calendar file for every schedule block, copy the full plan as plain text, or print the call sheet.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is my data stored?</summary>
+          <p>No server database is used. Your checklist tick state stays in your own browser's local storage.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="land-section reveal" aria-labelledby="built-h">
+      <h2 id="built-h">Built by</h2>
+      <p class="built-copy">Built by a solo developer: Anushka Nitin Ugle, MIT World Peace University, Pune.<br>Built for PromptWars x Syntax Squad.</p>
+    </section>
+
+    <section class="final-cta reveal" aria-labelledby="final-cta-h">
+      <h2 id="final-cta-h">Ready to stress-test your event?</h2>
+      <a class="btn btn-primary btn-cta" href="/app.html">Take a trial</a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Hard rules are deterministic and tested; Gemini adds optional field notes when a key is configured.</p>
+  </footer>
+</body>
+</html>

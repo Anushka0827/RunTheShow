@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" fill="none">
+  <rect x="64" y="28" width="300" height="252" fill="#1c1b18"/>
+  <rect x="56" y="20" width="300" height="252" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+  <text x="76" y="44" font-family="system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#a4560a">CALL SHEET</text>
+  <line x1="76" y1="54" x2="336" y2="54" stroke="#1c1b18" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="76" y="68" width="122" height="32" fill="#ffffff" stroke="#1c1b18" stroke-width="2"/>
+  <text x="86" y="88" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1c1b18">Hackathon</text>
+  <rect x="214" y="68" width="122" height="32" fill="#ffffff" stroke="#1c1b18" stroke-width="2"/>
+  <text x="224" y="88" font-family="ui-monospace, monospace" font-size="12" fill="#1c1b18">1,500 people</text>
+  <rect x="76" y="114" width="260" height="86" fill="#ffffff" stroke="#1c1b18" stroke-width="2"/>
+  <text x="88" y="136" font-family="system-ui, sans-serif" font-size="12" fill="#1c1b18">1500 PCs and charging,</text>
+  <text x="88" y="156" font-family="system-ui, sans-serif" font-size="12" fill="#1c1b18">2 meals and snacks, 24-hour run</text>
+  <line x1="88" y1="176" x2="250" y2="176" stroke="#cdc4ae" stroke-width="2"/>
+  <rect x="76" y="216" width="260" height="36" fill="#1c1b18"/>
+  <text x="206" y="239" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f2ede2">Convene the agents</text>
+</svg>

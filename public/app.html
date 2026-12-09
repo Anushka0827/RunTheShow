@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run of Show: three agents plan your event, one tries to break it</title>
+  <meta name="description" content="Enter event type, date, budget and guests. A Mastermind, a Workhorse and a Devil's Advocate build and cross-check your schedule, budget split and checklist.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=2">
+  <script type="module" src="/js/main.js?v=2"></script>
+</head>
+<body>
+  <a class="skip" href="#brief-h">Skip to the call sheet</a>
+
+  <header class="masthead">
+    <div class="masthead-top">
+      <p class="eyebrow">Production desk</p>
+      <a class="back-link" href="/">← Back to home</a>
+    </div>
+    <h1>Run of Show</h1>
+    <p class="tagline">Three agents plan your event. One of them is paid to find fault.</p>
+    <ul class="crew" aria-label="The three agents">
+      <li><span class="badge badge-mastermind" aria-hidden="true">◆</span><strong>Mastermind</strong> breaks the job down and assigns it</li>
+      <li><span class="badge badge-workhorse" aria-hidden="true">■</span><strong>Workhorse</strong> does each step</li>
+      <li><span class="badge badge-devil" aria-hidden="true">▲</span><strong>Devil's Advocate</strong> checks for mistakes and sends work back</li>
+    </ul>
+  </header>
+
+  <main id="main" class="layout">
+    <section class="callsheet" aria-labelledby="brief-h">
+      <h2 id="brief-h">Call sheet</h2>
+      <form id="brief" novalidate>
+        <div class="field">
+          <label for="eventType">Event type</label>
+          <select id="eventType" name="eventType" required aria-describedby="eventType-err"></select>
+          <p class="err" id="eventType-err" role="alert"></p>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="date">Event date</label>
+            <input id="date" name="date" type="date" required aria-describedby="date-err">
+            <p class="err" id="date-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="guests">People / participants</label>
+            <input id="guests" name="guests" type="number" inputmode="numeric" min="1" max="5000" step="1" required aria-describedby="guests-err">
+            <p class="err" id="guests-err" role="alert"></p>
+          </div>
+        </div>
+        <div class="row row-money">
+          <div class="field">
+            <label for="budget">Total budget</label>
+            <input id="budget" name="budget" type="number" inputmode="numeric" min="100" step="1" required aria-describedby="budget-err">
+            <p class="err" id="budget-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="currency">Currency</label>
+            <select id="currency" name="currency" aria-describedby="currency-err">
+              <option value="INR">₹ INR</option>
+              <option value="USD">$ USD</option>
+              <option value="EUR">€ EUR</option>
+            </select>
+            <p class="err" id="currency-err" role="alert"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="notes">Describe your event <span class="opt">(optional)</span></label>
+          <p class="field-hint" id="notes-hint">Type anything: setup, equipment, food, timings, special needs.</p>
+          <textarea id="notes" name="notes" maxlength="500" rows="3" placeholder="Hackathon, 1500 participants, each needs a PC and charging, 2 meals and snacks, 24-hour run" aria-describedby="notes-hint notes-count notes-err"></textarea>
+          <p class="field-count" id="notes-count" aria-live="off">0 / 500</p>
+          <p class="err" id="notes-err" role="alert"></p>
+        </div>
+        <p class="form-err" id="form-err" role="alert"></p>
+        <button class="btn btn-primary" id="submit" type="submit">Convene the agents</button>
+      </form>
+
+      <div class="presets">
+        <p class="presets-h" id="presets-h">Or run a sample</p>
+        <ul class="preset-list" aria-labelledby="presets-h">
+          <li><button type="button" class="btn btn-ghost" data-preset="wedding">Wedding, 300 guests, ₹18L</button></li>
+          <li><button type="button" class="btn btn-ghost" data-preset="stress">Stress test: hackathon in 10 days, 400 guests, ₹1.5L</button></li>
+          <li><button type="button" class="btn btn-ghost" data-preset="launch">Product launch, 120 guests, ₹9L</button></li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="output">
+      <section id="warroom" class="warroom" aria-labelledby="war-h" hidden>
+        <div class="section-head">
+          <h2 id="war-h" tabindex="-1">War room</h2>
+          <button type="button" class="btn btn-ghost btn-small" id="skip" hidden>Skip replay</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <ol id="trace" class="trace" aria-label="What each agent did, in order"></ol>
+      </section>
+
+      <section id="plan" class="plan" aria-labelledby="plan-h" hidden>
+        <div class="section-head">
+          <h2 id="plan-h" tabindex="-1">The plan</h2>
+          <div class="actions">
+            <button type="button" class="btn btn-ghost btn-small" id="ics">Download calendar (.ics)</button>
+            <button type="button" class="btn btn-ghost btn-small" id="copy">Copy as text</button>
+            <button type="button" class="btn btn-ghost btn-small" id="print">Print</button>
+          </div>
+        </div>
+        <p id="verdict" class="verdict"></p>
+        <p id="action-status" class="status" role="status" aria-live="polite"></p>
+        <nav class="jump" aria-label="Jump to a section">
+          <a href="#sec-risks">Risks</a><a href="#sec-schedule">Schedule</a><a href="#sec-budget">Budget</a><a href="#sec-resources">Resources</a><a href="#sec-checklist">Checklist</a>
+        </nav>
+        <article id="sec-risks" aria-labelledby="risks-h"><h3 id="risks-h">Risks a human must own</h3><div id="risks-body"></div></article>
+        <article id="sec-schedule" aria-labelledby="schedule-h"><h3 id="schedule-h">Run of show</h3><div id="schedule-body"></div></article>
+        <article id="sec-budget" aria-labelledby="budget-h"><h3 id="budget-h">Budget split</h3><div id="budget-body"></div></article>
+        <article id="sec-resources" aria-labelledby="resources-h"><h3 id="resources-h">Resource plan</h3><div id="resources-body"></div></article>
+        <article id="sec-checklist" aria-labelledby="checklist-h"><h3 id="checklist-h">Checklist</h3><div id="checklist-body"></div></article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>Hard rules are deterministic and tested; Gemini adds field notes when a key is configured. Budget floors are planning-grade, in INR, converted at indicative rates.</p>
+  </footer>
+</body>
+</html>

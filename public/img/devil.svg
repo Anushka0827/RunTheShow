@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" fill="none">
+  <rect x="78" y="28" width="296" height="222" fill="#1c1b18"/>
+  <rect x="70" y="20" width="296" height="222" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+  <rect x="70" y="20" width="10" height="222" fill="#a8321e" stroke="#1c1b18" stroke-width="2"/>
+
+  <rect x="96" y="36" width="22" height="22" rx="3" fill="#a8321e"/>
+  <text x="107" y="51" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#ffffff">▲</text>
+  <text x="126" y="52" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#1c1b18">DEVIL'S ADVOCATE</text>
+
+  <line x1="96" y1="74" x2="344" y2="74" stroke="#cdc4ae" stroke-width="1.5"/>
+  <text x="96" y="96" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#a8321e">▲ Setup block too short (135m vs 240m)</text>
+  <text x="96" y="118" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#a8321e">▲ 270 kW load has no generator task</text>
+  <line x1="96" y1="136" x2="260" y2="136" stroke="#cdc4ae" stroke-width="2"/>
+
+  <g transform="rotate(-11 230 165)">
+    <rect x="124" y="138" width="208" height="48" fill="#fbf8f0" stroke="#a8321e" stroke-width="3"/>
+    <rect x="130" y="144" width="196" height="36" stroke="#a8321e" stroke-width="1.5"/>
+    <text x="228" y="169" text-anchor="middle" font-family="ui-monospace, monospace" font-size="20" font-weight="800" letter-spacing="2" fill="#a8321e">SENT BACK</text>
+  </g>
+
+  <path d="M324 242 C324 282, 52 286, 44 200 C40 162, 52 132, 66 122" stroke="#1c1b18" stroke-width="2.5" fill="none"/>
+  <path d="M54 120 L69 119 L66 134" fill="none" stroke="#1c1b18" stroke-width="2.5"/>
+  <text x="184" y="286" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#1c1b18">REVISE · MAX 3 ROUNDS</text>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" fill="none">
+  <rect x="34" y="34" width="124" height="58" fill="#1c1b18"/>
+  <rect x="28" y="28" width="124" height="58" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+  <rect x="40" y="42" width="22" height="22" rx="3" fill="#a4560a"/>
+  <text x="51" y="57" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#ffffff">◆</text>
+  <text x="70" y="53" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#1c1b18">MASTERMIND</text>
+  <text x="70" y="70" font-family="ui-monospace, monospace" font-size="10" fill="#5a564b">CONTEXT + SPLIT</text>
+
+  <path d="M152 57 C192 57, 192 48, 224 48" stroke="#1c1b18" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M152 57 C196 57, 196 144, 224 144" stroke="#1c1b18" stroke-width="2"/>
+  <path d="M152 57 C188 57, 188 236, 224 236" stroke="#1c1b18" stroke-width="2" stroke-dasharray="5 4"/>
+
+  <g transform="rotate(-3 224 24)">
+    <rect x="230" y="28" width="160" height="56" fill="#1c1b18"/>
+    <rect x="224" y="22" width="160" height="56" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+    <rect x="224" y="22" width="8" height="56" fill="#a4560a" stroke="#1c1b18" stroke-width="2"/>
+    <text x="244" y="45" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#1c1b18">1. Schedule</text>
+    <text x="244" y="64" font-family="ui-monospace, monospace" font-size="11" fill="#5a564b">24h window · check-in</text>
+  </g>
+
+  <g transform="rotate(2 224 120)">
+    <rect x="230" y="122" width="160" height="56" fill="#1c1b18"/>
+    <rect x="224" y="116" width="160" height="56" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+    <rect x="224" y="116" width="8" height="56" fill="#2e6b4b" stroke="#1c1b18" stroke-width="2"/>
+    <text x="244" y="139" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#1c1b18">2. Budget &amp; Resources</text>
+    <text x="244" y="158" font-family="ui-monospace, monospace" font-size="11" fill="#5a564b">1500 PCs · 2 meals</text>
+  </g>
+
+  <g transform="rotate(-1 224 214)">
+    <rect x="230" y="216" width="160" height="56" fill="#1c1b18"/>
+    <rect x="224" y="210" width="160" height="56" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+    <rect x="224" y="210" width="8" height="56" fill="#a4560a" stroke="#1c1b18" stroke-width="2"/>
+    <text x="244" y="233" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#1c1b18">3. Checklist</text>
+    <text x="244" y="252" font-family="ui-monospace, monospace" font-size="11" fill="#5a564b">Dated · owned tasks</text>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" fill="none">
+  <rect x="44" y="28" width="336" height="248" fill="#1c1b18"/>
+  <rect x="36" y="20" width="336" height="248" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2"/>
+  <rect x="54" y="34" width="22" height="22" rx="3" fill="#2e6b4b"/>
+  <text x="65" y="49" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#ffffff">■</text>
+  <text x="84" y="50" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#1c1b18">WORKHORSE DRAFT</text>
+
+  <rect x="54" y="70" width="300" height="24" stroke="#1c1b18" stroke-width="2" fill="#f2ede2"/>
+  <rect x="56" y="72" width="90" height="20" fill="#a4560a"/>
+  <rect x="148" y="72" width="102" height="20" fill="#2e6b4b"/>
+  <rect x="252" y="72" width="60" height="20" fill="#a8321e"/>
+  <rect x="314" y="72" width="38" height="20" fill="#5a564b"/>
+
+  <line x1="54" y1="114" x2="354" y2="114" stroke="#cdc4ae" stroke-width="1.5"/>
+  <text x="54" y="132" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#1c1b18">09:00</text>
+  <text x="108" y="132" font-family="system-ui, sans-serif" font-size="12" fill="#1c1b18">Registration &amp; seating</text>
+  <text x="354" y="132" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#5a564b">188m</text>
+
+  <line x1="54" y1="144" x2="354" y2="144" stroke="#cdc4ae" stroke-width="1.5"/>
+  <text x="54" y="162" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#a4560a">13:30</text>
+  <text x="108" y="162" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#a4560a">Meal service · 10 counters</text>
+  <text x="354" y="162" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#5a564b">75m</text>
+
+  <line x1="54" y1="176" x2="354" y2="176" stroke="#1c1b18" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="54" y="192" width="18" height="18" fill="#2e6b4b" stroke="#1c1b18" stroke-width="2"/>
+  <path d="M58 201 L62 205 L69 196" stroke="#ffffff" stroke-width="2.2"/>
+  <text x="82" y="205" font-family="system-ui, sans-serif" font-size="12" fill="#1c1b18">Stage 1,590 workstations &amp; spares</text>
+
+  <rect x="54" y="222" width="18" height="18" fill="#ffffff" stroke="#1c1b18" stroke-width="2"/>
+  <text x="82" y="235" font-family="system-ui, sans-serif" font-size="12" fill="#1c1b18">Deploy 30 Wi-Fi APs &amp; 270 kW UPS</text>
+</svg>
