@@ -87,11 +87,16 @@ async function serveStatic(req, res, pathname) {
   try {
     const info = await stat(file);
     if (!info.isFile()) throw new Error('not a file');
-    const body = await readFile(file);
+    const etag = `"${info.size}-${Math.trunc(info.mtimeMs)}"`;
     const type = MIME[extname(file)] ?? 'application/octet-stream';
-    return send(res, 200, req.method === 'HEAD' ? '' : body, {
+    if (req.headers['if-none-match'] === etag) {
+      return send(res, 304, '', { 'content-type': type, 'cache-control': 'no-cache', etag });
+    }
+    const body = req.method === 'HEAD' ? '' : await readFile(file);
+    return send(res, 200, body, {
       'content-type': type,
       'cache-control': 'no-cache',
+      etag,
     });
   } catch {
     return send(res, 404, 'Not found', { 'content-type': 'text/plain; charset=utf-8' });

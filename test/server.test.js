@@ -89,6 +89,16 @@ test('supports 500 multi-byte UTF-8 notes and Vercel api wrapper endpoints', asy
   assert.equal(pRes.status, 200);
 });
 
+test('static assets support ETag and 304 Not Modified', async () => {
+  const first = await fetch(`${base}/styles.css`);
+  assert.equal(first.status, 200);
+  const etag = first.headers.get('etag');
+  assert.ok(etag && etag.startsWith('"'));
+  const cached = await fetch(`${base}/styles.css`, { headers: { 'if-none-match': etag } });
+  assert.equal(cached.status, 304);
+  assert.equal(await cached.text(), '');
+});
+
 test('rate limiter returns 429 with Retry-After', async () => {
   let last;
   for (let i = 0; i < 12; i += 1) last = await post(body);

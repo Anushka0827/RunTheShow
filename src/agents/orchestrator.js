@@ -47,16 +47,17 @@ function mergeIssues(detReview, extraIssues = []) {
 
 export async function runPlan(input, { advisor = nullAdvisor, clock = () => performance.now() } = {}) {
   const started = clock();
+  const runAdvisor = typeof advisor?.forRun === 'function' ? advisor.forRun() : advisor;
   const trace = [];
   const ctx = buildContext(input);
 
-  const brief = await advisor.brief(input, ctx);
+  const brief = await runAdvisor.brief(input, ctx);
   const masterPlan = plan(input, ctx, brief);
 
   const [extras, extraResources, extraAssumptions] = await Promise.all([
-    advisor.extras(input, ctx, masterPlan),
-    advisor.resources ? advisor.resources(input, ctx, masterPlan) : Promise.resolve([]),
-    advisor.assumptions ? advisor.assumptions(input, ctx, masterPlan) : Promise.resolve([]),
+    runAdvisor.extras(input, ctx, masterPlan),
+    runAdvisor.resources ? runAdvisor.resources(input, ctx, masterPlan) : Promise.resolve([]),
+    runAdvisor.assumptions ? runAdvisor.assumptions(input, ctx, masterPlan) : Promise.resolve([]),
   ]);
 
   trace.push({
@@ -66,7 +67,7 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
     text: masterPlan.summary,
     items: masterPlan.assignments.map((a) => `${a.deliverable} -> ${a.agent}: ${a.brief}`),
     notes: [...masterPlan.priorities, ...masterPlan.watchouts],
-    ai: advisor.enabled && Boolean(brief.strategy || brief.priorities?.length || brief.watchouts?.length),
+    ai: runAdvisor.enabled && Boolean(brief.strategy || brief.priorities?.length || brief.watchouts?.length),
   });
 
   const state = {
@@ -77,6 +78,7 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
   };
   state.resources = buildResources(input, ctx, state, extraResources);
   const assumptions = [...(masterPlan.assumptions ?? []), ...(state.budget.assumptions ?? []), ...extraAssumptions];
+  delete state.budget.assumptions;
 
   trace.push(
     {
@@ -117,21 +119,25 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
   let pendingLlmIssues = [];
   let llmAudited = false;
   let review;
+  let lastDetReview = null;
+  let revisedSinceAudit = false;
   let rounds = 1;
   let version = 0;
 
   for (let round = 1; round <= RULES.maxRounds; round += 1) {
     rounds = round;
     const detReview = audit(state, { input, ctx, masterPlan, waived });
+    lastDetReview = detReview;
+    revisedSinceAudit = false;
 
     if (!llmAudited) {
       llmAudited = true;
-      if (advisor.audit) {
-        const llmAudit = await advisor.audit(input, ctx, state, detReview.issues);
+      if (runAdvisor.audit) {
+        const llmAudit = await runAdvisor.audit(input, ctx, state, detReview.issues);
         pendingLlmIssues = llmAudit?.issues ?? [];
         llmNotes = llmAudit?.notes ?? [];
       } else {
-        llmNotes = await advisor.observations(input, ctx, state, detReview.issues);
+        llmNotes = await runAdvisor.observations(input, ctx, state, detReview.issues);
       }
     }
 
@@ -205,11 +211,12 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
       return [{ ...iss, code: iss.code ?? 'DEVIL_AGENT_BLOCKER', severity: 'risk', accepted: true, status: 'accepted_risk', message: fallbackMsg, reason: fallbackMsg }];
     });
     state.resources = buildResources(input, ctx, state, extraResources);
+    revisedSinceAudit = true;
     version = round;
   }
 
   // Final independent verification after all Workhorse corrections.
-  const finalDet = verifyPlan(state, { input, ctx, masterPlan, waived });
+  const finalDet = verifyPlan(state, { input, ctx, masterPlan, waived }, revisedSinceAudit ? null : lastDetReview);
   const finalMerged = mergeIssues(
     { issues: finalDet.issues, blockers: finalDet.blockers, risks: finalDet.risks, passed: finalDet.checksPassed, total: finalDet.checksTotal },
     pendingLlmIssues,
@@ -228,7 +235,7 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
   };
 
   // Run Event Resilience Lab against the verified baseline plan (never mutates baseline state).
-  const resilience = await runResilienceLab({ input, ctx, masterPlan, state, verification, advisor });
+  const resilience = await runResilienceLab({ input, ctx, masterPlan, state, verification, advisor: runAdvisor });
 
   if (llmNotes.length) {
     trace.push({ round: rounds, agent: 'devil', kind: 'observation', text: 'Gemini-assisted field notes (advisory).', notes: llmNotes, ai: true });
@@ -291,19 +298,13 @@ export async function runPlan(input, { advisor = nullAdvisor, clock = () => perf
     },
     sharedState: {
       version,
-      brief: input,
-      requirements: ctx.requirements,
-      mastermind: masterPlan,
-      assumptions,
       rounds,
-      corrections,
-      verification,
-      resilience,
-      acceptedRisks: risks.filter((r) => r.accepted),
-      unresolvedBlockers: finalMerged.blockers,
+      requirements: ctx.requirements,
+      acceptedRisksCount: verification.acceptedRisksCount,
+      unresolvedBlockersCount: finalMerged.blockers.length,
       verificationStatus: verification.status,
     },
     trace,
-    meta: { engine: advisor.enabled ? 'rules+gemini' : 'rules', ms: Math.round(clock() - started) },
+    meta: { engine: runAdvisor.enabled ? 'rules+gemini' : 'rules', ms: Math.round(clock() - started) },
   };
 }

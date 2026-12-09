@@ -6,7 +6,7 @@
 import { CATEGORIES, RULES } from '../domain/config.js';
 import { formatMoney } from '../domain/money.js';
 import { formatMinutes } from '../domain/time.js';
-import { findDependencyViolations, missingRequirementTasks, programEnd } from './workhorse.js';
+import { findDependencyViolations, missingRequirementTasks, programEnd } from './resources.js';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -271,10 +271,10 @@ const CHECKS = [
   },
   {
     id: 'power-capacity',
-    run: ({ checklist }, { ctx }) => {
+    run: ({ checklist }, { ctx, missingTasks }) => {
       const rs = ctx?.reqSummary;
       if (!rs || (rs.powerKW <= 50 && !rs.powerFlag)) return [];
-      const missing = missingRequirementTasks(checklist, ctx).filter((t) => t.code === 'POWER_CAPACITY');
+      const missing = (missingTasks ?? missingRequirementTasks(checklist, ctx)).filter((t) => t.code === 'POWER_CAPACITY');
       if (!missing.length) return [];
       const loadDesc = rs.powerKW > 50 ? `${rs.powerKW} kW exceeds a typical 50 kW venue circuit` : 'power/charging was requested';
       return [issue(
@@ -289,10 +289,10 @@ const CHECKS = [
   },
   {
     id: 'wifi-capacity',
-    run: ({ checklist }, { ctx }) => {
+    run: ({ checklist }, { ctx, missingTasks }) => {
       const rs = ctx?.reqSummary;
       if (!rs || (rs.workstationUnits < 20 && !rs.wifiFlag)) return [];
-      const missing = missingRequirementTasks(checklist, ctx).filter((t) => t.code === 'WIFI_CAPACITY');
+      const missing = (missingTasks ?? missingRequirementTasks(checklist, ctx)).filter((t) => t.code === 'WIFI_CAPACITY');
       if (!missing.length) return [];
       return [issue(
         'WIFI_CAPACITY',
@@ -306,8 +306,8 @@ const CHECKS = [
   },
   {
     id: 'crowd-safety',
-    run: ({ checklist }, { ctx, input }) => {
-      const missing = missingRequirementTasks(checklist, ctx).filter((t) => t.code === 'CROWD_SAFETY');
+    run: ({ checklist }, { ctx, input, missingTasks }) => {
+      const missing = (missingTasks ?? missingRequirementTasks(checklist, ctx)).filter((t) => t.code === 'CROWD_SAFETY');
       if (!missing.length) return [];
       return [issue(
         'CROWD_SAFETY',
@@ -321,8 +321,8 @@ const CHECKS = [
   },
   {
     id: 'outdoor-weather',
-    run: ({ checklist }, { ctx }) => {
-      const missing = missingRequirementTasks(checklist, ctx).filter((t) => t.code === 'OUTDOOR_WEATHER');
+    run: ({ checklist }, { ctx, missingTasks }) => {
+      const missing = (missingTasks ?? missingRequirementTasks(checklist, ctx)).filter((t) => t.code === 'OUTDOOR_WEATHER');
       if (!missing.length) return [];
       return [issue(
         'OUTDOOR_WEATHER',
@@ -410,8 +410,8 @@ const CHECKS = [
   },
   {
     id: 'notes-not-reflected',
-    run: ({ checklist }, { ctx }) => {
-      const missing = missingRequirementTasks(checklist, ctx).filter((t) => t.code === 'NOTES_NOT_REFLECTED');
+    run: ({ checklist }, { ctx, missingTasks }) => {
+      const missing = (missingTasks ?? missingRequirementTasks(checklist, ctx)).filter((t) => t.code === 'NOTES_NOT_REFLECTED');
       if (!missing.length) return [];
       return [issue(
         'NOTES_NOT_REFLECTED',
@@ -433,10 +433,12 @@ export const TOTAL_CHECKS = CHECKS.length;
  */
 export function audit(state, env) {
   const waived = env.waived ?? new Map();
+  const missingTasks = env.ctx?.reqSummary ? missingRequirementTasks(state.checklist, env.ctx) : [];
+  const checkEnv = { ...env, missingTasks };
   const rawIssues = [];
   let passed = 0;
   for (const check of CHECKS) {
-    const found = check.run(state, env).map((i) =>
+    const found = check.run(state, checkEnv).map((i) =>
       i.severity === 'blocker' && waived.has(i.code)
         ? { ...i, severity: 'risk', accepted: true, status: 'accepted_risk', message: waived.get(i.code), reason: waived.get(i.code) }
         : i,
@@ -457,11 +459,7 @@ export function audit(state, env) {
   };
 }
 
-/**
- * Final independent verification after all Workhorse corrections: validates full schema integrity
- * and re-runs deterministic checks without allowing unverified plans to pass silently.
- */
-export function verifyPlan(state, env) {
+export function validatePlanSchema(state) {
   const schemaErrors = [];
   if (!state?.budget || !Array.isArray(state.budget.lines)) {
     schemaErrors.push('Missing budget lines.');
@@ -482,8 +480,16 @@ export function verifyPlan(state, env) {
   if (!Array.isArray(state?.resources)) {
     schemaErrors.push('Resources must be an array.');
   }
+  return schemaErrors;
+}
 
-  const review = audit(state, env);
+/**
+ * Final independent verification after all Workhorse corrections: validates full schema integrity
+ * and re-runs deterministic checks (reusing precomputed audit when no revision occurred since the last check).
+ */
+export function verifyPlan(state, env, cachedReview = null) {
+  const schemaErrors = validatePlanSchema(state);
+  const review = cachedReview ?? audit(state, env);
   const schemaValid = schemaErrors.length === 0;
   const hasBlockers = !schemaValid || review.blockers.length > 0;
   const status = hasBlockers ? 'not_verified' : review.risks.length > 0 ? 'verified_with_warnings' : 'verified';

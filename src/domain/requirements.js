@@ -51,7 +51,7 @@ const EQUIPMENT_LABELS = {
   stall: 'Stall / booth',
 };
 
-const MEAL_KEYWORDS = [
+const MEAL_MATCHERS = [
   'breakfast',
   'lunch',
   'dinner',
@@ -60,9 +60,9 @@ const MEAL_KEYWORDS = [
   'khana',
   'bhojan',
   'dawat',
-];
+].map((kw) => [kw, new RegExp(`\\b${kw}\\b`, 'i')]);
 
-const SNACK_KEYWORDS = [
+const SNACK_MATCHERS = [
   'midnight snacks',
   'midnight snack',
   'snacks',
@@ -74,7 +74,7 @@ const SNACK_KEYWORDS = [
   'refreshments',
   'refreshment',
   'paani',
-];
+].map((kw) => [kw, new RegExp(`\\b${kw}\\b`, 'i')]);
 
 const DIET_PATTERNS = [
   ['veg', /(?<!non[-\s])\b(?:veg|vegetarian)\b/i],
@@ -84,15 +84,17 @@ const DIET_PATTERNS = [
   ['halal', /\bhalal\b/i],
 ];
 
+const NEGATION_PREFIX = /\b(?:no|without|exclude|skip|don'?t\s+need)\s*$/i;
+
 const FLAG_PATTERNS = [
-  ['wifi', 'Wi-Fi / internet', /\b(?:wi-?fi|internet|lan|ethernet|network|bandwidth)\b/i],
-  ['power', 'Power & charging', /\b(?:power|charging|electricity|ups|generator|sockets?|extension(?:\s+board)?s?|plugs?|bijli)\b/i],
-  ['parking', 'Parking & traffic', /\b(?:parking|valet|gaadi)\b/i],
-  ['accommodation', 'Accommodation / stay', /\b(?:accommodation|stay|hotel|hostel|lodging|dorm|rooms?|rehna|kamra)\b/i],
-  ['livestream', 'Live stream & recording', /\b(?:live\s*stream(?:ing)?|livestream|streaming|broadcast|recording)\b/i],
-  ['security', 'Security & access control', /\b(?:security|guards?|bouncers?|cctv|access\s+control)\b/i],
-  ['first_aid', 'First-aid & medical', /\b(?:first[-\s]?aid|medical|paramedic|ambulance|doctor|nurse)\b/i],
-  ['outdoor', 'Outdoor / weather backup', /\b(?:outdoor|open[-\s]?air|garden|lawn|terrace|rooftop|beach|courtyard|tent|ground|park)\b/i],
+  ['wifi', 'Wi-Fi / internet', /\b(?:wi-?fi|internet|lan|ethernet|network|bandwidth)\b/gi],
+  ['power', 'Power & charging', /\b(?:power|charging|electricity|ups|generator|sockets?|extension(?:\s+board)?s?|plugs?|bijli)\b/gi],
+  ['parking', 'Parking & traffic', /\b(?:parking|valet|gaadi)\b/gi],
+  ['accommodation', 'Accommodation / stay', /\b(?:accommodation|stay|hotel|hostel|lodging|dorm|rooms?|rehna|kamra)\b/gi],
+  ['livestream', 'Live stream & recording', /\b(?:live\s*stream(?:ing)?|livestream|streaming|broadcast|recording)\b/gi],
+  ['security', 'Security & access control', /\b(?:security|guards?|bouncers?|cctv|access\s+control)\b/gi],
+  ['first_aid', 'First-aid & medical', /\b(?:first[-\s]?aid|medical|paramedic|ambulance|doctor|nurse)\b/gi],
+  ['outdoor', 'Outdoor / weather backup', /\b(?:outdoor|open[-\s]?air|garden|lawn|terrace|rooftop|beach|courtyard|tent|ground|park)\b/gi],
 ];
 
 /**
@@ -171,8 +173,8 @@ export function extractRequirements(text, input = {}) {
   for (const m of clean.matchAll(/\b(\d+)\s*meals?\b/gi)) {
     explicitMeals = Math.max(explicitMeals, capCount(m[1]));
   }
-  const matchedMealWords = MEAL_KEYWORDS.filter((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(clean));
-  const matchedSnackWords = SNACK_KEYWORDS.filter((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(clean));
+  const matchedMealWords = MEAL_MATCHERS.filter(([, re]) => re.test(clean)).map(([kw]) => kw);
+  const matchedSnackWords = SNACK_MATCHERS.filter(([, re]) => re.test(clean)).map(([kw]) => kw);
   const hasPluralMeals = /\bmeals\b/i.test(clean);
   const hasSingularMeal = /\bmeal\b/i.test(clean);
   const diets = DIET_PATTERNS.filter(([, re]) => re.test(clean)).map(([name]) => name);
@@ -194,12 +196,16 @@ export function extractRequirements(text, input = {}) {
   }
 
   // 4. Facility & logistics flags (ignore explicitly negated phrases like "no wifi" or "without power")
-  for (const [flag, label, re] of FLAG_PATTERNS) {
-    const globalRe = new RegExp(re.source, 'gi');
-    const positiveMatch = [...clean.matchAll(globalRe)].some((m) => {
+  for (const [flag, label, globalRe] of FLAG_PATTERNS) {
+    globalRe.lastIndex = 0;
+    let positiveMatch = false;
+    for (const m of clean.matchAll(globalRe)) {
       const before = clean.slice(Math.max(0, m.index - 20), m.index);
-      return !/\b(?:no|without|exclude|skip|don'?t\s+need)\s*$/i.test(before);
-    });
+      if (!NEGATION_PREFIX.test(before)) {
+        positiveMatch = true;
+        break;
+      }
+    }
     if (positiveMatch) {
       requirements.push({ kind: 'flag', flag, label });
     }

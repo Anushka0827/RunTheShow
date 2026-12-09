@@ -10,9 +10,15 @@ export function createGemini({ apiKey = process.env.GEMINI_API_KEY, model = proc
   return {
     enabled: true,
     /** @returns {Promise<object|null>} parsed JSON object, or null on ANY failure (callers fall back to rules). */
-    async generateJSON(systemPrompt, payload) {
+    async generateJSON(systemPrompt, payload, options = {}) {
+      const callTimeout = Number.isFinite(options?.timeoutMs)
+        ? Math.max(100, Math.min(timeoutMs, Math.round(options.timeoutMs)))
+        : timeoutMs;
+      const maxOutputTokens = Number.isFinite(options?.maxOutputTokens)
+        ? Math.max(64, Math.min(2048, Math.round(options.maxOutputTokens)))
+        : 700;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(), callTimeout);
       try {
         const res = await fetchImpl(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST',
@@ -21,7 +27,7 @@ export function createGemini({ apiKey = process.env.GEMINI_API_KEY, model = proc
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: 'user', parts: [{ text: JSON.stringify(payload) }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 700 },
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens },
           }),
         });
         if (!res.ok) return null;

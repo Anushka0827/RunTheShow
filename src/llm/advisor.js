@@ -8,6 +8,12 @@ import { CATEGORIES } from '../domain/config.js';
 
 const promptDir = new URL('../../prompts/', import.meta.url);
 const loadPrompt = (name) => readFileSync(new URL(name, promptDir), 'utf8');
+const PROMPTS = {
+  mastermind: loadPrompt('mastermind.md'),
+  workhorse: loadPrompt('workhorse.md'),
+  devil: loadPrompt('devils-advocate.md'),
+  resilience: loadPrompt('resilience.md'),
+};
 const SECTIONS = new Set(['schedule', 'budget', 'resources', 'checklist']);
 
 /** Strip control chars and angle brackets, collapse whitespace, cap length. */
@@ -107,7 +113,7 @@ const briefOf = (input, ctx) => ({
 
 export function createAdvisor(llm) {
   if (!llm?.enabled) {
-    return {
+    const noop = {
       enabled: false,
       brief: async () => ({ strategy: '', priorities: [], watchouts: [], dependencies: [] }),
       extras: async () => [],
@@ -117,90 +123,130 @@ export function createAdvisor(llm) {
       audit: async () => ({ issues: [], notes: [] }),
       resilience: async () => [],
     };
+    noop.forRun = () => noop;
+    return noop;
   }
-  const prompts = {
-    mastermind: loadPrompt('mastermind.md'),
-    workhorse: loadPrompt('workhorse.md'),
-    devil: loadPrompt('devils-advocate.md'),
-    resilience: loadPrompt('resilience.md'),
-  };
-  const workhorseCache = new WeakMap();
-  const devilCache = new WeakMap();
 
-  const getWorkhorse = (input, ctx, strategy = '') => {
-    const payload = { ...briefOf(input, ctx), strategy: cleanText(strategy, 160) };
-    if (input && typeof input === 'object') {
-      if (!workhorseCache.has(input)) {
-        workhorseCache.set(input, llm.generateJSON(prompts.workhorse, payload));
+  function buildSession(budgetMs = 0) {
+    const workhorseCache = new WeakMap();
+    const devilCache = new WeakMap();
+    const briefCache = new WeakMap();
+    const deadline = budgetMs > 0 ? Date.now() + budgetMs : 0;
+    let tripped = false;
+
+    const getBrief = (input, ctx) => {
+      if (input && typeof input === 'object') {
+        if (!briefCache.has(input)) briefCache.set(input, briefOf(input, ctx));
+        return briefCache.get(input);
       }
-      return workhorseCache.get(input);
-    }
-    return llm.generateJSON(prompts.workhorse, payload);
-  };
+      return briefOf(input, ctx);
+    };
 
-  const getDevil = (input, ctx, state, deterministicIssues = []) => {
-    const payload = {
-      ...briefOf(input, ctx),
+    const callModel = async (prompt, payload, maxOutputTokens) => {
+      if (tripped) return null;
+      const options = { maxOutputTokens };
+      if (deadline > 0) {
+        const remaining = deadline - Date.now();
+        if (remaining < 150) {
+          tripped = true;
+          return null;
+        }
+        options.timeoutMs = remaining;
+      }
+      try {
+        const res = await llm.generateJSON(prompt, payload, options);
+        if (res == null) {
+          if (budgetMs > 0) tripped = true;
+          return null;
+        }
+        return res;
+      } catch {
+        if (budgetMs > 0) tripped = true;
+        return null;
+      }
+    };
+
+    const getWorkhorse = (input, ctx, strategy = '') => {
+      if (input && typeof input === 'object') {
+        if (!workhorseCache.has(input)) {
+          const payload = { ...getBrief(input, ctx), strategy: cleanText(strategy, 160) };
+          workhorseCache.set(input, callModel(PROMPTS.workhorse, payload, 650));
+        }
+        return workhorseCache.get(input);
+      }
+      return callModel(PROMPTS.workhorse, { ...getBrief(input, ctx), strategy: cleanText(strategy, 160) }, 650);
+    };
+
+    const buildDevilPayload = (input, ctx, state, deterministicIssues) => ({
+      ...getBrief(input, ctx),
       startTime: state.schedule.blocks.find((b) => b.key === 'checkin')?.time,
       scheduleTitles: state.schedule.blocks.map((b) => `${b.time} ${b.title}`),
       budgetPct: Object.fromEntries(state.budget.lines.map((l) => [l.key, l.pct])),
       deterministicIssues: deterministicIssues.slice(0, 8).map((i) => `${i.code}: ${cleanText(i.message ?? i.reason, 100)}`),
-    };
-    if (input && typeof input === 'object') {
-      if (!devilCache.has(input)) {
-        devilCache.set(input, llm.generateJSON(prompts.devil, payload));
-      }
-      return devilCache.get(input);
-    }
-    return llm.generateJSON(prompts.devil, payload);
-  };
+    });
 
-  return {
-    enabled: true,
-    async brief(input, ctx) {
-      const r = await llm.generateJSON(prompts.mastermind, briefOf(input, ctx));
-      return {
-        strategy: cleanText(r?.strategy, 160),
-        priorities: cleanList(r?.priorities, 140, 3),
-        watchouts: cleanList(r?.watchouts, 140, 2),
-        dependencies: cleanList(r?.dependencies, 140, 2),
-      };
-    },
-    async extras(input, ctx, masterPlan = null) {
-      const r = await getWorkhorse(input, ctx, masterPlan?.strategy?.rationale ?? '');
-      return sanitizeTasks(r?.tasks, ctx.daysUntil);
-    },
-    async resources(input, ctx, masterPlan = null) {
-      const r = await getWorkhorse(input, ctx, masterPlan?.strategy?.rationale ?? '');
-      return sanitizeResources(r?.resources);
-    },
-    async assumptions(input, ctx, masterPlan = null) {
-      const r = await getWorkhorse(input, ctx, masterPlan?.strategy?.rationale ?? '');
-      return cleanList(r?.assumptions, 140, 2);
-    },
-    async audit(input, ctx, state, deterministicIssues = []) {
-      const r = await getDevil(input, ctx, state, deterministicIssues);
-      return {
-        issues: sanitizeIssues(r?.issues),
-        notes: cleanList(r?.notes, 160, 3),
-      };
-    },
-    async observations(input, ctx, state, deterministicIssues = []) {
-      const r = await getDevil(input, ctx, state, deterministicIssues);
-      return cleanList(r?.notes, 160, 3);
-    },
-    async resilience(input, ctx, _state, scenarios = []) {
-      if (!scenarios.length) return [];
-      const validIds = new Set(scenarios.map((s) => s.id));
-      const r = await llm.generateJSON(prompts.resilience, {
-        eventType: ctx.label,
-        guests: input.guests,
-        date: input.date,
-        currency: input.currency,
-        userNotes: cleanText(input.notes ?? '', 500),
-        scenarios: scenarios.map((s) => ({ id: s.id, title: s.title, feasible: s.feasible, affectedItems: s.affectedItems })),
-      });
-      return sanitizeResilienceNotes(r?.suggestions, validIds);
-    },
-  };
+    const getDevil = (input, ctx, state, deterministicIssues = []) => {
+      if (input && typeof input === 'object') {
+        if (!devilCache.has(input)) {
+          devilCache.set(input, callModel(PROMPTS.devil, buildDevilPayload(input, ctx, state, deterministicIssues), 650));
+        }
+        return devilCache.get(input);
+      }
+      return callModel(PROMPTS.devil, buildDevilPayload(input, ctx, state, deterministicIssues), 650);
+    };
+
+    return {
+      enabled: true,
+      async brief(input, ctx) {
+        const r = await callModel(PROMPTS.mastermind, getBrief(input, ctx), 450);
+        return {
+          strategy: cleanText(r?.strategy, 160),
+          priorities: cleanList(r?.priorities, 140, 3),
+          watchouts: cleanList(r?.watchouts, 140, 2),
+          dependencies: cleanList(r?.dependencies, 140, 2),
+        };
+      },
+      async extras(input, ctx, masterPlan = null) {
+        const r = await getWorkhorse(input, ctx, masterPlan?.strategy?.rationale ?? '');
+        return sanitizeTasks(r?.tasks, ctx.daysUntil);
+      },
+      async resources(input, ctx, masterPlan = null) {
+        const r = await getWorkhorse(input, ctx, masterPlan?.strategy?.rationale ?? '');
+        return sanitizeResources(r?.resources);
+      },
+      async assumptions(input, ctx, masterPlan = null) {
+        const r = await getWorkhorse(input, ctx, masterPlan?.strategy?.rationale ?? '');
+        return cleanList(r?.assumptions, 140, 2);
+      },
+      async audit(input, ctx, state, deterministicIssues = []) {
+        const r = await getDevil(input, ctx, state, deterministicIssues);
+        return {
+          issues: sanitizeIssues(r?.issues),
+          notes: cleanList(r?.notes, 160, 3),
+        };
+      },
+      async observations(input, ctx, state, deterministicIssues = []) {
+        const r = await getDevil(input, ctx, state, deterministicIssues);
+        return cleanList(r?.notes, 160, 3);
+      },
+      async resilience(input, ctx, _state, scenarios = []) {
+        if (!scenarios.length) return [];
+        const validIds = new Set(scenarios.map((s) => s.id));
+        const base = getBrief(input, ctx);
+        const r = await callModel(PROMPTS.resilience, {
+          eventType: base.eventType,
+          guests: base.guests,
+          date: base.date,
+          currency: base.currency,
+          userNotes: base.userNotes,
+          scenarios: scenarios.map((s) => ({ id: s.id, title: s.title, feasible: s.feasible, affectedItems: s.affectedItems })),
+        }, 450);
+        return sanitizeResilienceNotes(r?.suggestions, validIds);
+      },
+    };
+  }
+
+  const root = buildSession(0);
+  root.forRun = (budgetMs = 12000) => buildSession(budgetMs);
+  return root;
 }

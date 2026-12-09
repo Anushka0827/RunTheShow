@@ -282,3 +282,22 @@ test('unmitigated Gemini Devil blocker without recommendedFix is preserved as an
   assert.equal(r.verification.status, 'verified_with_warnings');
   assert.ok(r.risks.some((x) => x.code === 'DEVIL_AGENT_BLOCKER' && x.accepted));
 });
+
+test('orchestrator keeps sharedState compact and verifyPlan independently re-audits mutated state', async () => {
+  const input = make({ eventType: 'birthday', guests: 40, budget: 60000, date: '2027-01-20' });
+  const r = await runPlan(input);
+  assert.equal(r.budget.assumptions, undefined);
+  assert.equal(r.sharedState.mastermind, undefined);
+  assert.equal(r.sharedState.resilience, undefined);
+  assert.equal(r.sharedState.verificationStatus, r.verification.status);
+
+  // Direct verifyPlan call (no cachedReview) independently catches budget tampering.
+  const ctx = buildContext(input);
+  const masterPlan = plan(input, ctx);
+  const tamperedBudget = structuredClone(r.budget);
+  tamperedBudget.lines[0].amount += 123;
+  const tamperedState = { budget: tamperedBudget, schedule: r.schedule, checklist: r.checklist, resources: r.resources };
+  const verified = verifyPlan(tamperedState, { input, ctx, masterPlan });
+  assert.equal(verified.status, 'not_verified');
+  assert.ok(verified.blockers.some((b) => b.code === 'BUDGET_SUM'));
+});

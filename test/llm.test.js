@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanText, createAdvisor, sanitizeIssues, sanitizeResilienceNotes, sanitizeResources, sanitizeTasks } from '../src/llm/advisor.js';
 import { createGemini } from '../src/llm/gemini.js';
+import { runPlan } from '../src/agents/orchestrator.js';
+import { validatePlanRequest } from '../src/domain/validate.js';
 
 test('cleanText strips markup characters and caps length', () => {
   assert.equal(cleanText('<img src=x onerror=alert(1)>Hello\n`x`', 50), 'img src=x onerror=alert(1) Hello x');
@@ -114,4 +116,38 @@ test('malformed Gemini responses fall back cleanly without breaking deterministi
   assert.deepEqual(sanitizeResilienceNotes([{ scenarioId: 'bogus', riskNote: 'x' }, { scenarioId: 'res-attendance', riskNote: '<b>Hi</b>', recoveryOption: 'Add desk' }], new Set(['res-attendance'])), [
     { scenarioId: 'res-attendance', riskNote: 'b Hi /b', recoveryOption: 'Add desk' },
   ]);
+});
+
+test('gemini forwards custom maxOutputTokens and advisor fast-fails per run after upstream outage', async () => {
+  let seenBody;
+  const llm = createGemini({
+    apiKey: 'k',
+    fetchImpl: async (_url, init) => {
+      seenBody = JSON.parse(init.body);
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }) };
+    },
+  });
+  await llm.generateJSON('sys', { a: 1 }, { maxOutputTokens: 450, timeoutMs: 2000 });
+  assert.equal(seenBody.generationConfig.maxOutputTokens, 450);
+
+  let calls = 0;
+  const failingAdvisor = createAdvisor({
+    enabled: true,
+    generateJSON: async () => {
+      calls += 1;
+      return null;
+    },
+  });
+  const req = validatePlanRequest({
+    eventType: 'hackathon',
+    date: '2027-02-15',
+    guests: 300,
+    budget: 900000,
+    currency: 'INR',
+    notes: '300 laptops, 2 meals, 24h',
+  }, '2026-12-09');
+  assert.ok(req.ok);
+  const res = await runPlan(req.value, { advisor: failingAdvisor });
+  assert.equal(calls, 1, 'remaining AI phases should skip LLM calls after upstream failure in the same run');
+  assert.ok(res.verification.status);
 });
